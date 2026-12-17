@@ -337,6 +337,9 @@ rule-providers:
 # 路由规则配置
 # 请设置域名类规则优先，ip类规则置后！
 rules:
+  # claude-in listener 兜底：子规则缺失回退主规则时直接拒绝，避免非预期出站。
+  # 该 listener 仅桌面端声明；主规则由移动/桌面共用，保留同一兜底避免规则漂移。
+  - IN-NAME,claude-in,REJECT
   - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
   - IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve
   - RULE-SET,lancidr,DIRECT,no-resolve

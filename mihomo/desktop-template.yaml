@@ -1,0 +1,405 @@
+# 基础配置模块 - 常规设置
+# 端口和基础配置
+port: 7890
+allow-lan: true
+bind-address: "*"
+mode: rule
+log-level: info
+unified-delay: true
+secret: 62132
+keep-alive-interval: 15
+udp-timeout: 300 # 将超时时间延长至 300 秒，减少因瞬时无数据导致的断连
+
+# 锚点定义
+rules-domain: &rules-domain 
+  type: http
+  interval: 86400
+  behavior: domain
+
+rules-ip: &rules-ip 
+  type: http
+  interval: 86400
+  behavior: ipcidr
+
+rules-classical: &rules-classical 
+  type: http
+  interval: 86400
+  behavior: classical
+
+dns:
+  enable: true
+  ipv6: false
+  use-hosts: true        # 是否使用配置中的hosts。默认true
+  use-system-hosts: true # 是否使用系统hosts。默认true
+  cache-algorithm: arc   # lru|arc。默认lru。arc：兼顾‘最近用过的’和‘经常用到的’
+  enhanced-mode: fake-ip
+  fake-ip-filter-mode: blacklist  # 支持rule|whitelist|blacklist。默认为blacklist
+  fake-ip-filter:               # 为其他模式时请参考文档写法
+    - "*.lan"
+    - "+.lan"
+    - "*.local"
+    - "+.local"
+    - "+.localdomain"
+    - "+.ts.net"
+    - "+.home.arpa"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "connectivitycheck.gstatic.com"
+    - "+.captive.apple.com"
+    - "time.*.com"
+    - "time.*.gov"
+    - "ntp.*.com"
+    - "ntp.*.org"
+    - "pool.ntp.org"
+    - "+.pool.ntp.org"
+    - "+.stun.*.*"
+    - "+.stun.*.*.*"
+    - "+.stun.*.*.*.*"
+    - "+.market.xiaomi.com"
+    - "+.jlu.edu.cn"
+  fake-ip-range: 198.18.0.1/16
+  default-nameserver:      # 基础DNS服务器，负责解析dns的dns。必须使用ip
+    - 223.5.5.5
+    - 223.6.6.6
+
+  # dns分流配置
+  nameserver-policy:  # 优先级最高。命中以下规则的走nameserver
+    "+.ts.net":
+      - 100.100.100.100
+    "+.jlu.edu.cn":
+      - 10.10.10.10
+    "geosite:cn":
+      - https://223.6.6.6/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+  nameserver:        # 默认DNS用于非国内/未知域名，跟随路由规则，避免经校园DNS暴露目标域名。
+    - https://cloudflare-dns.com/dns-query#RULES
+    - https://dns.google/dns-query#RULES
+  fallback:          # 一般使用境外DNS，确保可信
+    - https://cloudflare-dns.com/dns-query#RULES
+    - https://dns.google/dns-query#RULES
+  fallback-filter:   # fallback明确声明，命中该部分的将使用/优先使用fallback解析结果。
+    geoip: true
+    geoip-code: CN   # 除了 geoip-code 配置的国家 IP, 其他的 IP 结果会被视为污染
+    geosite:
+      - gfw
+    ipcidr:
+      - 240.0.0.0/4
+  respect-rules: true  # 让dns解析时遵循分流规则。需配置proxy-server-nameserver。等价于在 DNS 上游后写 #RULES
+  prefer-h3: false     # 使用respect-rules时，不应开启该设置。
+  proxy-server-nameserver:   # 仅用于解析代理节点的DNS，最好设置为国内DNS，避免鸡蛋问题
+    - https://223.6.6.6/dns-query
+    - https://doh.pub/dns-query
+  direct-nameserver:        # 直连时使用国内DoH，减少校园网/运营商明文DNS暴露面
+    - https://223.6.6.6/dns-query#DIRECT
+    - https://doh.pub/dns-query#DIRECT
+  direct-nameserver-follow-policy: true
+
+proxy-groups:
+  # ----------------------------------------------------------------
+  # 🎯 核心入口策略组 
+  # ----------------------------------------------------------------
+  - name: 🎯 PROXY  
+    interval: 300
+    timeout: 3000
+    url: "https://www.gstatic.com/generate_204"
+    lazy: true
+    max-failed-times: 3
+    type: select
+    proxies:
+      - 💸 经济节点  
+      - ✨ 精品线路
+      - 🏠 我的节点 
+      - DIRECT
+
+  - name: 🤖 AI 专用
+    interval: 3000
+    timeout: 3000
+    url: "https://www.gstatic.com/generate_204"
+    lazy: true
+    max-failed-times: 3
+    type: select
+    proxies:
+      - 🛬 落地中转
+      - ✨ 精品线路
+      - 📡 稳定线路
+      - 🏠 我的节点
+      - ⚠️ 不懂别选
+
+  - name: 🎓 科研学术
+    interval: 300
+    timeout: 3000
+    url: "https://www.gstatic.com/generate_204"
+    lazy: true
+    max-failed-times: 3
+    type: select
+    proxies:
+      - DIRECT
+      - 🎯 PROXY
+  - name: 💸 经济节点
+    interval: 300
+    timeout: 3000
+    url: "https://www.gstatic.com/generate_204"
+    lazy: true
+    max-failed-times: 3
+    type: url-test
+    proxies: []
+
+  - name: 🛠️ 我的服务
+    interval: 300
+    timeout: 3000
+    url: "https://www.gstatic.com/generate_204"
+    lazy: true
+    max-failed-times: 3
+    type: select
+    proxies:
+      - 🏠 我的节点
+      - 🎯 PROXY
+      - ✨ 精品线路
+      - DIRECT
+   
+  - name: ✨ 精品线路
+    interval: 300
+    timeout: 3000
+    url: "https://www.gstatic.com/generate_204"
+    lazy: true
+    max-failed-times: 3
+    type: select
+    proxies: []
+
+  - name: 🏠 我的节点
+    interval: 3000
+    timeout: 3000
+    url: "https://www.gstatic.com/generate_204"
+    lazy: true
+    max-failed-times: 3
+    type: select
+    proxies: []
+
+  - name: 📡 稳定线路
+    interval: 300
+    timeout: 2000
+    url: "https://www.gstatic.com/generate_204"
+    lazy: true
+    max-failed-times: 3
+    type: select
+    proxies: []
+
+  - name: 🛬 落地中转
+    interval: 300
+    timeout: 3000
+    url: "https://www.gstatic.com/generate_204"
+    lazy: true
+    max-failed-times: 3
+    type: select
+    proxies: []
+
+  - name: ⚠️ 不懂别选
+    interval: 300
+    timeout: 3000
+    url: "https://www.gstatic.com/generate_204"
+    lazy: true
+    max-failed-times: 3
+    type: select
+    proxies: []
+
+  # ----------------------------------------------------------------
+  # 🛡️ 功能性分组
+  # ----------------------------------------------------------------
+  - name: 🚫 广告拦截
+    type: select
+    proxies:
+      - REJECT
+      - 🎯 PROXY 
+      - DIRECT
+
+  - name: 🐟 漏网之鱼
+    type: select
+    proxies:
+      - DIRECT
+      - 🎯 PROXY
+
+# 规则配置模块 - 包含规则集和路由规则
+# 注意：此模块提供基础的规则集和规则配置
+# substore 脚本可能会覆盖或补充这些配置
+rule-providers:
+  # 个人专用
+  ry-direct:
+    <<: *rules-classical
+    url: "https://fastly.jsdelivr.net/gh/rammusry/MyProxy@main/rules/ry-rule-direct.yaml"
+    path: ./ruleset/ry-direct.yaml
+
+  ry-proxy:
+    <<: *rules-classical
+    url: "https://fastly.jsdelivr.net/gh/rammusry/MyProxy@main/rules/ry-rule-proxy.yaml"
+    path: ./ruleset/ry-proxy.yaml
+
+  ry-ai:
+    <<: *rules-classical
+    url: "https://fastly.jsdelivr.net/gh/rammusry/MyProxy@main/rules/ry-rule-ai.yaml"
+    path: ./ruleset/ry-ai.yaml
+
+  ry-reject:
+    <<: *rules-classical
+    url: "https://fastly.jsdelivr.net/gh/rammusry/MyProxy@main/rules/ry-rule-reject.yaml"
+    path: ./ruleset/ry-reject.yaml
+
+  # AI 类
+  OpenAI:
+    <<: *rules-classical
+    path: ./rules/blackmatrix7/OpenAI.yaml
+    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/OpenAI/OpenAI.yaml"
+
+  Gemini:
+    <<: *rules-classical
+    path: ./rules/blackmatrix7/Gemini.yaml
+    url: "https://fastly.jsdelivr.net/gh/rammusry/MyProxy@main/rules/Gemini.yaml"
+
+
+  # Google 与科研学术类
+  Google:
+    <<: *rules-classical
+    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Google/Google.yaml"
+    path: ./rules/blackmatrix7/Google.yaml
+
+  scholar:
+    <<: *rules-classical
+    url: "https://fastly.jsdelivr.net/gh/rammusry/MyProxy@main/rules/category-scholar-!cn.yaml"
+    path: ./rules/v2fly/category-scholar-!cn.yaml
+
+  Copilot:
+    <<: *rules-classical
+    path: ./rules/blackmatrix7/Copilot.yaml
+    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"
+
+  # 广告类
+  Advertising:
+    <<: *rules-classical
+    path: ./rules/blackmatrix7/Advertising_Classical.yaml
+    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Advertising/Advertising_Classical.yaml"
+
+  # 需要代理
+  gfw:
+    <<: *rules-domain
+    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/gfw.txt"
+    path: ./ruleset/Loyalsoldier/gfw.yaml
+
+  proxy:
+    <<: *rules-domain
+    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/proxy.txt"
+    path: ./ruleset/Loyalsoldier/proxy.yaml
+
+  tld-not-cn:
+    <<: *rules-domain
+    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/tld-not-cn.txt"
+    path: ./ruleset/Loyalsoldier/tld-not-cn.yaml
+
+  ProxyClient:
+    <<: *rules-classical
+    path: ./rules/zuluion/ProxyClient.yaml
+    url: "https://fastly.jsdelivr.net/gh/zuluion/Clash-Template-Config@master/Filter/ProxyClient.yaml"
+
+  # 无需代理
+  ChinaDomain:
+    <<: *rules-domain
+    path: ./rules/ACL4SSR/ChinaDomain.yaml
+    url: "https://fastly.jsdelivr.net/gh/ACL4SSR/ACL4SSR@master/Clash/ChinaDomain.list"
+
+  ChinaCompanyIp:
+    <<: *rules-ip
+    path: ./rules/ACL4SSR/ChinaCompanyIp.yaml
+    url: "https://fastly.jsdelivr.net/gh/ACL4SSR/ACL4SSR@master/Clash/ChinaCompanyIp.list"
+
+  cncidr:
+    <<: *rules-ip
+    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/cncidr.txt"
+    path: ./ruleset/Loyalsoldier/cncidr.yaml
+
+  lancidr:
+    <<: *rules-ip
+    url: "https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/lancidr.txt"
+    path: ./ruleset/Loyalsoldier/lancidr.yaml
+
+  # 服务类
+  Telegram:
+    <<: *rules-classical
+    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Telegram/Telegram.yaml"
+    path: ./ruleset/blackmatrix7/Telegram.yaml
+
+  # 游戏类
+  Steam:
+    type: http
+    behavior: classical
+    format: yaml
+    path: ./rules/Steam.yaml
+    url: "https://fastly.jsdelivr.net/gh/zuluion/Clash-Template-Config@master/Filter/Steam.yaml"
+    interval: 86400
+
+# 路由规则配置
+# 请设置域名类规则优先，ip类规则置后！
+rules:
+  # claude-in listener 兜底：子规则缺失回退主规则时直接拒绝，避免非预期出站。
+  # 该 listener 仅桌面端声明；主规则由移动/桌面共用，保留同一兜底避免规则漂移。
+  - IN-NAME,claude-in,REJECT
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve
+  - RULE-SET,lancidr,DIRECT,no-resolve
+  - PROCESS-NAME,tailscaled,DIRECT
+  - PROCESS-NAME,Tailscale.exe,DIRECT
+  - PROCESS-NAME,tailscale.exe,DIRECT
+  # SSH 客户端直连（避免 TUN 劫持运维连接：ssh/scp/sftp/rsync）
+  - PROCESS-NAME-REGEX,^(ssh|scp|sftp|rsync)$,DIRECT
+  - PROCESS-PATH-REGEX,.*/\.local/share/claude/.*,🤖 AI 专用
+  - PROCESS-NAME,com.talkatone.android,🤖 AI 专用
+  - PROCESS-NAME,ChatGPT,🤖 AI 专用
+  - PROCESS-NAME,ChatGPT.exe,🤖 AI 专用
+  - PROCESS-NAME,claude,🤖 AI 专用
+  # 个人自托管服务：默认代理以绕开直连拥堵，410710.xyz 始终直连
+  - DOMAIN-SUFFIX,410710.xyz,DIRECT
+  - DOMAIN-SUFFIX,crushry.site,DIRECT
+  - DOMAIN-SUFFIX,lunary.site,🛠️ 我的服务
+  - DOMAIN-SUFFIX,710410.xyz,🛠️ 我的服务
+  - DOMAIN-SUFFIX,950410.xyz,🛠️ 我的服务
+  - DOMAIN-SUFFIX,crushry.work,🛠️ 我的服务
+  - RULE-SET,ry-reject,🚫 广告拦截
+  - RULE-SET,Advertising,🚫 广告拦截
+  - RULE-SET,ry-direct,DIRECT
+  - RULE-SET,ry-ai,🤖 AI 专用
+  - RULE-SET,OpenAI,🤖 AI 专用
+  - RULE-SET,Gemini,🤖 AI 专用
+  - RULE-SET,Copilot,🤖 AI 专用
+  - RULE-SET,Google,🎯 PROXY
+  - RULE-SET,scholar,🎓 科研学术
+  - RULE-SET,ry-proxy,🎯 PROXY
+  - RULE-SET,gfw,🎯 PROXY
+  - RULE-SET,proxy,🎯 PROXY
+  - RULE-SET,tld-not-cn,🎯 PROXY
+  - RULE-SET,ProxyClient,🎯 PROXY,no-resolve
+  - RULE-SET,Telegram,🎯 PROXY
+  - RULE-SET,Steam,🎯 PROXY
+  - RULE-SET,ChinaDomain,DIRECT
+  - RULE-SET,ChinaCompanyIp,DIRECT,no-resolve
+  - RULE-SET,cncidr,DIRECT,no-resolve
+  - GEOSITE,cn,DIRECT
+  - MATCH, 🐟 漏网之鱼
+
+# 桌面端专用入站：Claude 客户端显式走本机 mixed 代理，强制进入 AI 专用组。
+# 子规则缺失时 mihomo 会回退主规则，由主规则首位的 IN-NAME,claude-in,REJECT 兜底。
+listeners:
+  - name: claude-in
+    type: mixed
+    port: 17891
+    listen: 127.0.0.1
+    rule: claude-rules
+    udp: false
+
+# claude-rules 只承担内网直连与其余流量进入 AI 专用组，不继承主规则其他分流语义。
+# 不复用 lancidr：其包含 64:ff9b::/96（NAT64）、192.31.196.0/24、192.52.193.0/24 等
+# IANA 标记为可全局到达的前缀，不能视为纯内网直连例外。
+sub-rules:
+  claude-rules:
+    - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+    - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+    - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+    - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+    - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+    - MATCH,🤖 AI 专用
