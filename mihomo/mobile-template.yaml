@@ -218,9 +218,7 @@ proxy-groups:
       - DIRECT
       - 🎯 PROXY
 
-# 规则配置模块 - 包含规则集和路由规则
-# 注意：此模块提供基础的规则集和规则配置
-# substore 脚本可能会覆盖或补充这些配置
+# 规则源模块 - 个人策略共享
 rule-providers:
   # 个人专用
   ry-direct:
@@ -265,11 +263,6 @@ rule-providers:
     <<: *rules-classical
     url: "https://fastly.jsdelivr.net/gh/rammusry/MyProxy@main/rules/category-scholar-!cn.yaml"
     path: ./rules/v2fly/category-scholar-!cn.yaml
-
-  Copilot:
-    <<: *rules-classical
-    path: ./rules/blackmatrix7/Copilot.yaml
-    url: "https://fastly.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml"
 
   # 广告类
   Advertising:
@@ -334,25 +327,13 @@ rule-providers:
     url: "https://fastly.jsdelivr.net/gh/zuluion/Clash-Template-Config@master/Filter/Steam.yaml"
     interval: 86400
 
-# 路由规则配置
-# 请设置域名类规则优先，ip类规则置后！
 rules:
-  # claude-in listener 兜底：子规则缺失回退主规则时直接拒绝，避免非预期出站。
-  # 该 listener 仅桌面端声明；主规则由移动/桌面共用，保留同一兜底避免规则漂移。
-  - IN-NAME,claude-in,REJECT
+  # 本地/私有/保留网段直连（移动端与桌面端共享）
   - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
   - IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve
   - RULE-SET,lancidr,DIRECT,no-resolve
-  - PROCESS-NAME,tailscaled,DIRECT
-  - PROCESS-NAME,Tailscale.exe,DIRECT
-  - PROCESS-NAME,tailscale.exe,DIRECT
-  # SSH 客户端直连（避免 TUN 劫持运维连接：ssh/scp/sftp/rsync）
-  - PROCESS-NAME-REGEX,^(ssh|scp|sftp|rsync)$,DIRECT
-  - PROCESS-PATH-REGEX,.*/\.local/share/claude/.*,🤖 AI 专用
+  # 移动端应用/包名规则：Android 上 mihomo 以 PROCESS-NAME 匹配包名，不用于桌面端。
   - PROCESS-NAME,com.talkatone.android,🤖 AI 专用
-  - PROCESS-NAME,ChatGPT,🤖 AI 专用
-  - PROCESS-NAME,ChatGPT.exe,🤖 AI 专用
-  - PROCESS-NAME,claude,🤖 AI 专用
   # 个人自托管服务：默认代理以绕开直连拥堵，410710.xyz 始终直连
   - DOMAIN-SUFFIX,410710.xyz,DIRECT
   - DOMAIN-SUFFIX,crushry.site,DIRECT
@@ -366,7 +347,6 @@ rules:
   - RULE-SET,ry-ai,🤖 AI 专用
   - RULE-SET,OpenAI,🤖 AI 专用
   - RULE-SET,Gemini,🤖 AI 专用
-  - RULE-SET,Copilot,🤖 AI 专用
   - RULE-SET,Google,🎯 PROXY
   - RULE-SET,scholar,🎓 科研学术
   - RULE-SET,ry-proxy,🎯 PROXY

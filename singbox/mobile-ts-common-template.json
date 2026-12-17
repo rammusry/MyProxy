@@ -1,7 +1,7 @@
 {
   "log": {
     "disabled": false,
-    "level": "info",
+    "level": "warn",
     "timestamp": true
   },
   "ntp": {
@@ -15,11 +15,7 @@
       "enabled": true
     },
     "clash_api": {
-      "external_controller": "0.0.0.0:19090",
-      "secret": "Jiaruoyu_62132",
-      "external_ui": "metacubexd",
-      "external_ui_download_url": "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip",
-      "external_ui_download_detour": "节点选择",
+      "external_controller": "0.0.0.0:9090",
       "default_mode": "rule"
     }
   },
@@ -49,6 +45,12 @@
         "detour": "Direct"
       },
       {
+        "type": "tailscale",
+        "tag": "dns_ts",
+        "endpoint": "ts-ep",
+        "accept_default_resolvers": false
+      },
+      {
         "type": "udp",
         "tag": "DNS-GOOGLEFCM",
         "server": "8.8.8.8",
@@ -69,9 +71,23 @@
         "server": "1.1.1.1",
         "server_port": 53,
         "detour": "Microsoft"
+      },
+      {
+        "type": "fakeip",
+        "tag": "DNS-FAKEIP",
+        "inet4_range": "198.18.0.0/15",
+        "inet6_range": "fc00::/18"
       }
     ],
     "rules": [
+      {
+        "clash_mode": "direct",
+        "server": "DNS-DIRECT"
+      },
+      {
+        "clash_mode": "global",
+        "server": "DNS-PROXY"
+      },
       {
         "domain_suffix": [
           "ntp.aliyun.com",
@@ -104,20 +120,27 @@
       },
       {
         "rule_set": [
-          "China",
-          "ChinaIP"
-        ],
-        "ip_version": 4,
-        "action": "route",
-        "server": "DNS-DIRECT"
-      },
-      {
-        "rule_set": [
           "GoogleFCM"
         ],
         "ip_version": 4,
         "action": "route",
         "server": "DNS-GOOGLEFCM"
+      },
+      {
+        "domain_suffix": [
+          ".ts.net",
+          "tail266d4f.ts.net"
+        ],
+        "server": "dns_ts"
+      },
+      {
+        "query_type": [
+          "A",
+          "AAAA"
+        ],
+        "action": "route",
+        "server": "DNS-FAKEIP",
+        "disable_cache": true
       }
     ],
     "final": "DNS-PROXY"
@@ -137,10 +160,9 @@
       "address": [
         "172.18.0.1/30"
       ],
-      "auto_redirect": true,
       "auto_route": true,
       "strict_route": true,
-      "mtu": 9000,
+      "mtu": 1400,
       "endpoint_independent_nat": true,
       "udp_timeout": "5m",
       "platform": {
@@ -481,15 +503,6 @@
         "outbound": "🤖 AI 专用"
       },
       {
-        "process_name": [
-          "ChatGPT",
-          "ChatGPT.exe",
-          "claude"
-        ],
-        "action": "route",
-        "outbound": "🤖 AI 专用"
-      },
-      {
         "package_name": [
           "kr.co.vcnc.android.couple"
         ],
@@ -593,5 +606,13 @@
     ],
     "final": "🐟 漏网之鱼",
     "auto_detect_interface": true
-  }
+  },
+  "endpoints": [
+    {
+      "type": "tailscale",
+      "tag": "ts-ep",
+      "detour": "💸 经济节点",
+      "udp_timeout": "5m"
+    }
+  ]
 }

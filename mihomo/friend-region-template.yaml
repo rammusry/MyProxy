@@ -181,6 +181,7 @@ proxy-groups:
       - 🚀 PROXY
       - DIRECT
 
+# 规则源模块 - 朋友版轻量策略
 rule-providers:
   # 基础代理
   gfw:
