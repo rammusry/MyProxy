@@ -352,6 +352,8 @@ rules:
   - DOMAIN-SUFFIX,710410.xyz,🛠️ 我的服务
   - DOMAIN-SUFFIX,950410.xyz,🛠️ 我的服务
   - DOMAIN-SUFFIX,crushry.work,🛠️ 我的服务
+  # Anthropic 显式覆盖：优先于广告拦截及其他分流规则，确保所有子域名进入 AI 专用
+  - DOMAIN-SUFFIX,anthropic.com,🤖 AI 专用
   - RULE-SET,ry-reject,🚫 广告拦截
   - RULE-SET,Advertising,🚫 广告拦截
   - RULE-SET,ry-direct,DIRECT
