@@ -74,16 +74,6 @@ dns:
   nameserver:        # 默认DNS用于非国内/未知域名，跟随路由规则，避免经校园DNS暴露目标域名。
     - https://cloudflare-dns.com/dns-query#RULES
     - https://dns.google/dns-query#RULES
-  fallback:          # 一般使用境外DNS，确保可信
-    - https://cloudflare-dns.com/dns-query#RULES
-    - https://dns.google/dns-query#RULES
-  fallback-filter:   # fallback明确声明，命中该部分的将使用/优先使用fallback解析结果。
-    geoip: true
-    geoip-code: CN   # 除了 geoip-code 配置的国家 IP, 其他的 IP 结果会被视为污染
-    geosite:
-      - gfw
-    ipcidr:
-      - 240.0.0.0/4
   respect-rules: true  # 让dns解析时遵循分流规则。需配置proxy-server-nameserver。等价于在 DNS 上游后写 #RULES
   prefer-h3: false     # 使用respect-rules时，不应开启该设置。
   proxy-server-nameserver:   # 仅用于解析代理节点的DNS，最好设置为国内DNS，避免鸡蛋问题
@@ -201,13 +191,15 @@ rule-providers:
 
   # 基础直连
   ChinaDomain:
-    <<: *rules-domain
-    path: ./rules/ACL4SSR/ChinaDomain.yaml
+    <<: *rules-classical
+    format: text
+    path: ./rules/ACL4SSR/ChinaDomain.list
     url: "https://fastly.jsdelivr.net/gh/ACL4SSR/ACL4SSR@master/Clash/ChinaDomain.list"
 
   ChinaCompanyIp:
-    <<: *rules-ip
-    path: ./rules/ACL4SSR/ChinaCompanyIp.yaml
+    <<: *rules-classical
+    format: text
+    path: ./rules/ACL4SSR/ChinaCompanyIp.list
     url: "https://fastly.jsdelivr.net/gh/ACL4SSR/ACL4SSR@master/Clash/ChinaCompanyIp.list"
 
   cncidr:

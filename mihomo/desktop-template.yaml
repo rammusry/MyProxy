@@ -74,16 +74,6 @@ dns:
   nameserver:        # 默认DNS用于非国内/未知域名，跟随路由规则，避免经校园DNS暴露目标域名。
     - https://cloudflare-dns.com/dns-query#RULES
     - https://dns.google/dns-query#RULES
-  fallback:          # 一般使用境外DNS，确保可信
-    - https://cloudflare-dns.com/dns-query#RULES
-    - https://dns.google/dns-query#RULES
-  fallback-filter:   # fallback明确声明，命中该部分的将使用/优先使用fallback解析结果。
-    geoip: true
-    geoip-code: CN   # 除了 geoip-code 配置的国家 IP, 其他的 IP 结果会被视为污染
-    geosite:
-      - gfw
-    ipcidr:
-      - 240.0.0.0/4
   respect-rules: true  # 让dns解析时遵循分流规则。需配置proxy-server-nameserver。等价于在 DNS 上游后写 #RULES
   prefer-h3: false     # 使用respect-rules时，不应开启该设置。
   proxy-server-nameserver:   # 仅用于解析代理节点的DNS，最好设置为国内DNS，避免鸡蛋问题
@@ -293,13 +283,15 @@ rule-providers:
 
   # 无需代理
   ChinaDomain:
-    <<: *rules-domain
-    path: ./rules/ACL4SSR/ChinaDomain.yaml
+    <<: *rules-classical
+    format: text
+    path: ./rules/ACL4SSR/ChinaDomain.list
     url: "https://fastly.jsdelivr.net/gh/ACL4SSR/ACL4SSR@master/Clash/ChinaDomain.list"
 
   ChinaCompanyIp:
-    <<: *rules-ip
-    path: ./rules/ACL4SSR/ChinaCompanyIp.yaml
+    <<: *rules-classical
+    format: text
+    path: ./rules/ACL4SSR/ChinaCompanyIp.list
     url: "https://fastly.jsdelivr.net/gh/ACL4SSR/ACL4SSR@master/Clash/ChinaCompanyIp.list"
 
   cncidr:
@@ -345,6 +337,8 @@ rules:
   - PROCESS-NAME,ChatGPT,🤖 AI 专用
   - PROCESS-NAME,ChatGPT.exe,🤖 AI 专用
   - PROCESS-NAME,claude,🤖 AI 专用
+  # 屏蔽 QUIC（UDP 443），强制浏览器回落 TCP/HTTP2，与 sing-box 模板语义对齐
+  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
   # 个人自托管服务：默认代理以绕开直连拥堵，410710.xyz 始终直连
   - DOMAIN-SUFFIX,410710.xyz,DIRECT
   - DOMAIN-SUFFIX,crushry.site,DIRECT
@@ -352,12 +346,12 @@ rules:
   - DOMAIN-SUFFIX,710410.xyz,🛠️ 我的服务
   - DOMAIN-SUFFIX,950410.xyz,🛠️ 我的服务
   - DOMAIN-SUFFIX,crushry.work,🛠️ 我的服务
-  # Anthropic 显式覆盖：优先于广告拦截及其他分流规则，确保所有子域名进入 AI 专用
+  # Anthropic 与 ry-ai 显式优先于广告拦截及其他分流规则，防止上游广告规则集劫持 Claude 相关子域名
   - DOMAIN-SUFFIX,anthropic.com,🤖 AI 专用
+  - RULE-SET,ry-ai,🤖 AI 专用
   - RULE-SET,ry-reject,🚫 广告拦截
   - RULE-SET,Advertising,🚫 广告拦截
   - RULE-SET,ry-direct,DIRECT
-  - RULE-SET,ry-ai,🤖 AI 专用
   - RULE-SET,OpenAI,🤖 AI 专用
   - RULE-SET,Gemini,🤖 AI 专用
   - RULE-SET,Google,🎯 PROXY
